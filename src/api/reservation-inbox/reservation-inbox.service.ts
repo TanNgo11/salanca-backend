@@ -1,5 +1,9 @@
 import type { Core } from '@strapi/strapi';
 
+import {
+  scheduleReservationConfirmedEmail,
+  type ReservationConfirmationRequest,
+} from '../../domain/form-intake/send-reservation-confirmation';
 import type { ReservationInboxItem } from '../../domain/reservation-request/reservation-inbox-events';
 import { ReservationInboxError } from './reservation-inbox.error';
 import {
@@ -129,6 +133,33 @@ const notFound = (documentId: string): ReservationInboxError =>
     'Không tìm thấy yêu cầu đặt bàn này.',
   );
 
+const CONFIRMED_EMAIL_SOURCES: readonly ReservationStatus[] = ['new', 'read'];
+
+const STATUS_FIELDS = [
+  ...ITEM_FIELDS,
+  'email',
+  'sourceLocale',
+  'leadStatus',
+] as const;
+
+const toConfirmedEmailRequest = (
+  documentId: string,
+  row: ReservationDetailRow,
+): ReservationConfirmationRequest => {
+  const item = toInboxItem(row);
+  const email = toOptionalText(row.email);
+  return {
+    documentId,
+    ...(email ? { email } : {}),
+    locale: row.sourceLocale === 'en' ? 'en' : 'vi',
+    fullName: item.fullName,
+    phone: item.phone,
+    preferredDate: item.preferredDate,
+    preferredTime: item.preferredTime,
+    guestCount: item.guestCount,
+  };
+};
+
 // Rows saved before the status column existed hold NULL. They are unhandled
 // requests, so every "new" query matches them too (as toStatus already does).
 const NEW_STATUS_FILTER = { $or: [{ leadStatus: 'new' as const }, { leadStatus: { $null: true } }] };
@@ -241,10 +272,10 @@ export const createReservationInboxService = (strapi: Core.Strapi) => ({
     documentId: string,
     status: ReservationStatus,
   ): Promise<{ documentId: string; status: string }> {
-    const existing = await strapi.documents(UID).findOne({
+    const existing = (await strapi.documents(UID).findOne({
       documentId,
-      fields: ['documentId', 'leadStatus'],
-    });
+      fields: [...STATUS_FIELDS],
+    })) as unknown as ReservationDetailRow | null;
     if (!existing) {
       throw notFound(documentId);
     }
@@ -254,6 +285,10 @@ export const createReservationInboxService = (strapi: Core.Strapi) => ({
       data: { leadStatus: status },
       fields: ['documentId', 'leadStatus'],
     })) as unknown as { documentId?: unknown; leadStatus?: unknown } | null;
+
+    if (status === 'confirmed' && CONFIRMED_EMAIL_SOURCES.includes(toStatus(existing.leadStatus))) {
+      scheduleReservationConfirmedEmail(strapi, toConfirmedEmailRequest(documentId, existing));
+    }
 
     return {
       documentId: String(updated?.documentId ?? documentId),

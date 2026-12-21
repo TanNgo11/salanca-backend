@@ -1,7 +1,12 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { scheduleReservationConfirmedEmail } from '../../domain/form-intake/send-reservation-confirmation';
 import { createReservationInboxService } from './reservation-inbox.service';
 import { ReservationInboxErrorCode } from './reservation-inbox.types';
+
+vi.mock('../../domain/form-intake/send-reservation-confirmation', () => ({
+  scheduleReservationConfirmedEmail: vi.fn(),
+}));
 
 const buildStrapi = (documentsImpl: Record<string, unknown>) =>
   ({
@@ -208,6 +213,97 @@ describe('createReservationInboxService.setStatus', () => {
     await expect(service.setStatus('abc123def456', 'new')).resolves.toEqual({
       documentId: 'abc123def456',
       status: 'new',
+    });
+  });
+
+  describe('guest confirmed email', () => {
+    const row = {
+      documentId: 'abc123def456',
+      fullName: 'Nguyen Van A',
+      phone: '0901',
+      email: 'a@example.com',
+      guestCount: 4,
+      preferredDate: '2030-06-15',
+      preferredTime: '19:00',
+      sourceLocale: 'en',
+      leadStatus: 'read',
+    };
+    const update = vi.fn(async ({ data }: { data: { leadStatus: string } }) => ({
+      documentId: 'abc123def456',
+      leadStatus: data.leadStatus,
+    }));
+
+    beforeEach(() => vi.mocked(scheduleReservationConfirmedEmail).mockClear());
+
+    it('schedules the email when a request becomes confirmed', async () => {
+      const findOne = vi.fn(async () => row);
+      const strapi = buildStrapi({ findOne, update });
+      const service = createReservationInboxService(strapi);
+
+      await expect(service.setStatus('abc123def456', 'confirmed')).resolves.toEqual({
+        documentId: 'abc123def456',
+        status: 'confirmed',
+      });
+      expect(scheduleReservationConfirmedEmail).toHaveBeenCalledWith(strapi, {
+        documentId: 'abc123def456',
+        email: 'a@example.com',
+        locale: 'en',
+        fullName: 'Nguyen Van A',
+        phone: '0901',
+        preferredDate: '2030-06-15',
+        preferredTime: '19:00',
+        guestCount: 4,
+      });
+    });
+
+    it('also sends for legacy rows without a status', async () => {
+      const findOne = vi.fn(async () => ({ ...row, leadStatus: null }));
+      const service = createReservationInboxService(buildStrapi({ findOne, update }));
+
+      await service.setStatus('abc123def456', 'confirmed');
+      expect(scheduleReservationConfirmedEmail).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(['confirmed', 'no_show'])(
+      'does not resend when coming back from %s',
+      async (leadStatus) => {
+        const findOne = vi.fn(async () => ({ ...row, leadStatus }));
+        const service = createReservationInboxService(buildStrapi({ findOne, update }));
+
+        await service.setStatus('abc123def456', 'confirmed');
+        expect(scheduleReservationConfirmedEmail).not.toHaveBeenCalled();
+      },
+    );
+
+    it('does not send for other statuses', async () => {
+      const findOne = vi.fn(async () => row);
+      const service = createReservationInboxService(buildStrapi({ findOne, update }));
+
+      await service.setStatus('abc123def456', 'cancelled');
+      await service.markRead('abc123def456');
+      expect(scheduleReservationConfirmedEmail).not.toHaveBeenCalled();
+    });
+
+    it('does not send when the status update fails', async () => {
+      const findOne = vi.fn(async () => row);
+      const failing = vi.fn(async () => {
+        throw new Error('db down');
+      });
+      const service = createReservationInboxService(buildStrapi({ findOne, update: failing }));
+
+      await expect(service.setStatus('abc123def456', 'confirmed')).rejects.toThrow('db down');
+      expect(scheduleReservationConfirmedEmail).not.toHaveBeenCalled();
+    });
+
+    it('falls back to Vietnamese and omits a blank email', async () => {
+      const findOne = vi.fn(async () => ({ ...row, email: ' ', sourceLocale: null }));
+      const strapi = buildStrapi({ findOne, update });
+      const service = createReservationInboxService(strapi);
+
+      await service.setStatus('abc123def456', 'confirmed');
+      const request = vi.mocked(scheduleReservationConfirmedEmail).mock.calls[0]?.[1];
+      expect(request).toMatchObject({ locale: 'vi' });
+      expect(request).not.toHaveProperty('email');
     });
   });
 });

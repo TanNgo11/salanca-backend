@@ -24,10 +24,25 @@ const escapeHtml = (value: string): string =>
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 
-const formatDate = (isoDate: string): string => {
+export const formatDate = (isoDate: string): string => {
   const [year = '', month = '', day = ''] = isoDate.split('-');
   return `${day}/${month}/${year}`;
 };
+
+export function toGuestEmailMessage(
+  subject: string,
+  lines: readonly string[],
+): FormLeadEmailMessage {
+  const html = lines
+    .map((line) => (line === '' ? '<br>' : `<p style="margin:0 0 4px">${escapeHtml(line)}</p>`))
+    .join('');
+
+  return {
+    subject: sanitizeSubjectFragment(subject),
+    text: `${lines.join('\n')}\n`,
+    html,
+  };
+}
 
 const copy = {
   vi: {
@@ -76,13 +91,5 @@ export function buildReservationConfirmationEmail(
     t.signOff(brand),
   ];
 
-  const html = lines
-    .map((line) => (line === '' ? '<br>' : `<p style="margin:0 0 4px">${escapeHtml(line)}</p>`))
-    .join('');
-
-  return {
-    subject: sanitizeSubjectFragment(t.subject(brand)),
-    text: `${lines.join('\n')}\n`,
-    html,
-  };
+  return toGuestEmailMessage(t.subject(brand), lines);
 }

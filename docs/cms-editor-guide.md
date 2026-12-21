@@ -107,6 +107,10 @@ thông báo trong khoảng 1 giây — không cần tải lại trang.
   chi tiết, mục *Chuyển trạng thái*.
 - **Trạng thái (2026-10-08):** *Mới* → *Đã đọc* (đã xem, chưa gọi) →
   *Đã xác nhận* (đã gọi, khách chốt) → *Khách không đến* nếu khách bỏ hẹn.
+  Khi chuyển từ *Mới* / *Đã đọc* sang *Đã xác nhận* bằng nút trong hộp thư đặt
+  bàn, khách có để lại email sẽ nhận email "đã xác nhận đặt bàn". Khôi phục từ
+  *Khách không đến* về *Đã xác nhận* thì không gửi lại. Đổi trạng thái trong
+  trang chỉnh sửa Content Manager thì không gửi.
   *Đã huỷ* khi khách huỷ. *Lưu trữ* để dọn danh sách. Chỉ *Mới* được đếm trên
   chấm tròn. Đơn *Đã huỷ* / *Khách không đến* / *Lưu trữ* không tính vào số
   khách hôm nay trên trang chủ Admin.

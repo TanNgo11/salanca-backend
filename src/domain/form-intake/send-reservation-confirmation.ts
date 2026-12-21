@@ -1,12 +1,17 @@
 /**
- * Best-effort guest receipt after a public reservation create.
+ * Best-effort guest receipt after a public reservation create, and the
+ * "table confirmed" email when staff confirm it in the reservation inbox.
  * Always on when SMTP is configured (EMAIL_SMTP_HOST) and the guest left an email.
  * Never throws; never logs the guest's address.
  */
 import type { Core } from '@strapi/strapi';
 
-import { formatNotifyErrorCode } from './form-lead-notify';
-import { buildReservationConfirmationEmail } from './reservation-confirmation-email';
+import { formatNotifyErrorCode, type FormLeadEmailMessage } from './form-lead-notify';
+import {
+  buildReservationConfirmationEmail,
+  type ReservationConfirmationInput,
+} from './reservation-confirmation-email';
+import { buildReservationConfirmedEmail } from './reservation-confirmed-email';
 import { resolveIntentionalEmailSend } from './send-form-lead-notify';
 
 export type ReservationConfirmationRequest = {
@@ -40,9 +45,11 @@ async function loadRestaurantFacts(strapi: Core.Strapi, locale: 'vi' | 'en') {
   };
 }
 
-export async function sendReservationConfirmation(
+async function sendGuestEmail(
   strapi: Core.Strapi,
   request: ReservationConfirmationRequest,
+  build: (input: ReservationConfirmationInput) => FormLeadEmailMessage,
+  logLabel: string,
 ): Promise<void> {
   try {
     if (!request.email) {
@@ -54,15 +61,22 @@ export async function sendReservationConfirmation(
     }
 
     const restaurant = await loadRestaurantFacts(strapi, request.locale);
-    const message = buildReservationConfirmationEmail({ ...request, restaurant });
+    const message = build({ ...request, restaurant });
     await send({ to: request.email, ...message });
-    strapi.log.info('reservation confirmation sent', { documentId: request.documentId });
+    strapi.log.info(`${logLabel} sent`, { documentId: request.documentId });
   } catch (error: unknown) {
-    strapi.log.error('reservation confirmation failed', {
+    strapi.log.error(`${logLabel} failed`, {
       documentId: request.documentId,
       code: formatNotifyErrorCode(error),
     });
   }
+}
+
+export async function sendReservationConfirmation(
+  strapi: Core.Strapi,
+  request: ReservationConfirmationRequest,
+): Promise<void> {
+  await sendGuestEmail(strapi, request, buildReservationConfirmationEmail, 'reservation confirmation');
 }
 
 /** Fire-and-forget so SMTP latency never delays the public 201. */
@@ -71,4 +85,18 @@ export function scheduleReservationConfirmation(
   request: ReservationConfirmationRequest,
 ): void {
   void sendReservationConfirmation(strapi, request);
+}
+
+export async function sendReservationConfirmedEmail(
+  strapi: Core.Strapi,
+  request: ReservationConfirmationRequest,
+): Promise<void> {
+  await sendGuestEmail(strapi, request, buildReservationConfirmedEmail, 'reservation confirmed email');
+}
+
+export function scheduleReservationConfirmedEmail(
+  strapi: Core.Strapi,
+  request: ReservationConfirmationRequest,
+): void {
+  void sendReservationConfirmedEmail(strapi, request);
 }

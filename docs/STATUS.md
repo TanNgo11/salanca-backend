@@ -2,6 +2,8 @@
 
 Last reviewed against repository documentation: 2026-09-29
 
+2026-12-21: **Guest "table confirmed" email.** Moving a reservation to `confirmed` in the reservation inbox (`setStatus`, from `new` or `read`) now sends the guest a VI/EN "table confirmed" email when SMTP is configured and the guest left an email; same best-effort path as the receipt (fire-and-forget, never fails the status change, logs `reservation confirmed email sent|failed` with documentId only). Re-confirming or restoring from `no_show` does not resend; Content Manager edits of `leadStatus` do not send. Gates passed: lint, typecheck, `test`. **Manual UAT open**: real delivery is blocked until the production Resend send stops failing with `EMESSAGE`.
+
 2026-10-10: **Ordering plugin track opened (owner decision).** Online ordering will be a generic, multi-industry local Strapi plugin (`src/plugins/ordering`, `plugin::ordering.*`), Salanca being the first client; Salanca content types (`menu-item`, `menu-category`, `menu-package`) and the seed stay untouched. Research, design contracts, owner answers and roadmap are in [`plans/ordering-roadmap.md`](plans/ordering-roadmap.md). Phases O0–O6 and OW are listed there. Owner rule: all phase specs are written and approved before any code. **Specs drafted, awaiting owner review; no code on `main`.**
 
 2026-10-09: **Revalidation webhook retries.** `deliverCmsWebhook` now times out each attempt at 10 s and retries network errors, timeouts, 429 and 5xx after 2 s / 10 s / 30 s; other 4xx are not retried. A final failure logs at error level. A publish made while the web restarts therefore still refreshes the site. Contract: [`cms-api-contract.md`](cms-api-contract.md).
