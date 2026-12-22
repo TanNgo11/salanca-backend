@@ -20,6 +20,7 @@ const SECURITY_ACTIONS = new Set<AuditAction>([
   AuditAction.ApiTokenRegenerate,
   AuditAction.ApiTokenRevoke,
   AuditAction.ApiTokenUpdate,
+  AuditAction.MailResend,
   AuditAction.NotificationSettingsUpdate,
   AuditAction.TransferTokenCreate,
   AuditAction.TransferTokenRegenerate,

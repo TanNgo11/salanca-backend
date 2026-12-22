@@ -63,6 +63,19 @@ Community has no Manager role, so create it once: Settings → Roles → "Add ne
 `Quản lý`, copy the Editor permissions you want, tick this action, save, then assign it to the
 manager's account.
 
+## Mail log permissions (2026-12-22)
+
+The `Nhật ký email` screen and `/mail-log*` routes are gated by two actions under
+**Settings → Roles → Plugins → Mail log**. Routes enforce them with the
+`admin::hasPermissions` policy.
+
+| Action | Unlocks |
+| --- | --- |
+| `admin::mail-log.read` ("Xem nhật ký email") | Menu link, list and detail, including guest addresses and email content |
+| `admin::mail-log.retry` ("Gửi lại email từ nhật ký") | "Gửi lại" buttons and routes, including sending to a corrected address. Works only together with `mail-log.read` |
+
+Bootstrap grants both to Super Admin only (owner decision 2026-12-22).
+
 ## Manual UAT checklist
 
 - [ ] Editor cannot open API Tokens, Transfer Tokens, or plugin marketplace settings.
@@ -73,6 +86,7 @@ manager's account.
 - [ ] A role without `audit-log.read` does not see `Nhật ký hoạt động` in the menu and gets 403 on `/admin/audit-log/events`.
 - [ ] A role without `reservation-inbox.read` does not see `Hộp thư đặt bàn` or the unread pill, and gets 403 on `/reservation-inbox/summary`.
 - [ ] A role without `lead-export.export` does not see the "Xuất CSV" button on the lead lists and gets 403 on `/admin/lead-export/contacts`.
+- [ ] A role without `mail-log.read` does not see `Nhật ký email` and gets 403 on `/mail-log`.
 - [ ] A role without `notification-settings.manage` does not see `Email thông báo` under Settings and gets 403 on `/admin/notification-settings`.
 - [ ] The `Quản lý` role with the action can save recipients and send a test.
 - [ ] Each export (đặt bàn, liên hệ, newsletter) opens in Excel with correct Vietnamese text; the newsletter file holds only `topic=newsletter` rows and the contacts file none.

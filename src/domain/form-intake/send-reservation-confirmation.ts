@@ -6,6 +6,8 @@
  */
 import type { Core } from '@strapi/strapi';
 
+import { recordSkippedMail } from '../mail-log/install-mail-log';
+import { withMailContext, type MailContext } from '../mail-log/mail-context';
 import { formatNotifyErrorCode, type FormLeadEmailMessage } from './form-lead-notify';
 import {
   buildReservationConfirmationEmail,
@@ -50,19 +52,29 @@ async function sendGuestEmail(
   request: ReservationConfirmationRequest,
   build: (input: ReservationConfirmationInput) => FormLeadEmailMessage,
   logLabel: string,
+  mailKind: 'reservation-received' | 'reservation-confirmed',
 ): Promise<void> {
+  const mail: MailContext = {
+    mailKind,
+    relatedUid: 'api::reservation-request.reservation-request',
+    relatedDocumentId: request.documentId,
+    autoRetry: true,
+  };
   try {
     if (!request.email) {
+      await recordSkippedMail(strapi, mail, 'no_recipient_email');
       return;
     }
     const send = resolveIntentionalEmailSend(strapi);
     if (!send) {
+      await recordSkippedMail(strapi, mail, 'smtp_not_configured', request.email);
       return;
     }
 
     const restaurant = await loadRestaurantFacts(strapi, request.locale);
     const message = build({ ...request, restaurant });
-    await send({ to: request.email, ...message });
+    const to = request.email;
+    await withMailContext(mail, () => send({ to, ...message }));
     strapi.log.info(`${logLabel} sent`, { documentId: request.documentId });
   } catch (error: unknown) {
     strapi.log.error(`${logLabel} failed`, {
@@ -76,7 +88,7 @@ export async function sendReservationConfirmation(
   strapi: Core.Strapi,
   request: ReservationConfirmationRequest,
 ): Promise<void> {
-  await sendGuestEmail(strapi, request, buildReservationConfirmationEmail, 'reservation confirmation');
+  await sendGuestEmail(strapi, request, buildReservationConfirmationEmail, 'reservation confirmation', 'reservation-received');
 }
 
 /** Fire-and-forget so SMTP latency never delays the public 201. */
@@ -91,7 +103,7 @@ export async function sendReservationConfirmedEmail(
   strapi: Core.Strapi,
   request: ReservationConfirmationRequest,
 ): Promise<void> {
-  await sendGuestEmail(strapi, request, buildReservationConfirmedEmail, 'reservation confirmed email');
+  await sendGuestEmail(strapi, request, buildReservationConfirmedEmail, 'reservation confirmed email', 'reservation-confirmed');
 }
 
 export function scheduleReservationConfirmedEmail(

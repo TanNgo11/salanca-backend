@@ -152,6 +152,21 @@ transfer token, webhook). Collection `api::audit-event.audit-event`:
   `identifierFingerprint`, `beforeValues`/`afterValues` (chỉ tên field đổi khi
   update — không bao giờ lưu giá trị lead, mật khẩu, token).
 
+## Nhật ký email (2026-12-22)
+
+### `mail-log`
+
+Bảng `mail_logs`, mỗi dòng là một email (gửi, lỗi hoặc bỏ qua). Ẩn khỏi Content Manager và
+Content-Type Builder, không có route Content API; chỉ đọc qua `/mail-log*` có RBAC. Chứa email và
+nội dung gửi khách, tự xoá sau 90 ngày.
+
+- `mailKind`: `reservation-received` | `reservation-confirmed` | `reservation-staff` |
+  `contact-staff` | `test` | `system` (không lưu tiêu đề và nội dung).
+- `mailStatus`: `sending` | `sent` | `delivered` | `delayed` | `retrying` | `failed` | `bounced` |
+  `complained` | `skipped` | `unknown`.
+- `timeline`: từng lần gửi và từng sự kiện Resend; `reasonCode` + `reasonDetail`: lý do và câu trả
+  lời gốc của máy chủ; `retryOf`: email gốc khi gửi lại tới địa chỉ khác.
+
 ## Kiểm tra tự động
 
 Chạy `npm run verify:schema`. Gate này kiểm tra 12 component, 15 localized content type, lead types `contact-message` + `reservation-request`, Draft & Publish / localization matrix cho marketing content, core CRUD layers, inverse relation chính, và model ngoài scope. Chạy `npm run smoke:i18n` cho locale; `npm run smoke:contact-form` và `npm run smoke:reservation-form` cho form intake.

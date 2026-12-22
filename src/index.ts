@@ -23,6 +23,11 @@ import {
   registerLeadExportPermissions,
 } from './api/lead-export';
 import {
+  bootstrapMailLogPermissions,
+  registerMailLogPermissions,
+  registerMailLogRoutes,
+} from './api/mail-log';
+import {
   bootstrapNotificationSettingsPermissions,
   registerNotificationSettingsAdminRoutes,
   registerNotificationSettingsPermissions,
@@ -34,6 +39,7 @@ import {
 } from './api/reservation-inbox';
 import { registerAdminAuditEventHub } from './domain/audit/admin-audit-eventhub.register';
 import { registerDocumentInvariants } from './domain/document-invariants/register-document-invariants';
+import { installMailLog } from './domain/mail-log/install-mail-log';
 import { getOrCreateMediaProcessingRuntime } from './domain/media-processing/runtime';
 import { enforceMediaProcessingUploadSettings } from './domain/media-processing/upload-optimize';
 import { log } from './shared/log';
@@ -58,6 +64,8 @@ export default {
     registerLeadExportAdminRoutes(strapi);
     registerNotificationSettingsPermissions(strapi);
     registerNotificationSettingsAdminRoutes(strapi);
+    registerMailLogPermissions(strapi);
+    registerMailLogRoutes(strapi);
     registerAdminAuditEventHub(strapi);
     registerAdminUserLanguageDefault(strapi);
   },
@@ -66,6 +74,8 @@ export default {
    * Idempotent startup provisioning.
    */
   async bootstrap({ strapi }: { strapi: Core.Strapi }) {
+    // First, so no email sent during startup escapes the log.
+    await installMailLog(strapi);
     warnIfFormIntakeSecretMissing(strapi);
     await provisionContentLocales(strapi);
     await provisionPublicContentPermissions(strapi);
@@ -76,6 +86,7 @@ export default {
     await bootstrapReservationInboxPermissions(strapi);
     await bootstrapLeadExportPermissions(strapi);
     await bootstrapNotificationSettingsPermissions(strapi);
+    await bootstrapMailLogPermissions(strapi);
     await backfillAdminUserLanguage(strapi);
   },
 };

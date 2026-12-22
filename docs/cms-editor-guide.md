@@ -140,6 +140,19 @@ kênh công khai.
 email (tối đa 10). Để trống một mục = không gửi email cho mục đó. Bấm **Lưu**, rồi **Gửi thử** để
 kiểm tra hộp thư (xem cả Spam). Chỉ Super Admin và vai trò Quản lý thấy mục này.
 
+## Nhật ký email (2026-12-22)
+
+Menu **Nhật ký email** cho biết email nào đã gửi, email nào chưa và vì sao. Mặc định chỉ Super
+Admin thấy.
+
+- Bấm **Lỗi**, **Đang chờ**, **Bị trả lại**... để lọc; tìm theo email khách hoặc tiêu đề.
+- Bấm **Xem** để đọc lý do, việc cần làm và nội dung email.
+- Bấm **Gửi lại** để gửi lần nữa. Khách gõ sai email thì sửa ngay trong ô "Email người nhận".
+- **Chờ thử lại**: hệ thống tự gửi lại, chưa cần làm gì.
+- **Đã gửi** là máy chủ mail đã nhận; **Đã tới** là hộp thư của khách đã nhận.
+
+Gửi lại dùng đúng nội dung cũ. Nếu đơn đặt bàn đã đổi giờ, hãy gọi cho khách.
+
 ## Giao diện Admin (2026-10-04)
 
 - **Ngôn ngữ:** Admin mở bằng tiếng Việt ngay từ màn đăng nhập. Tài khoản

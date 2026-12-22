@@ -1,5 +1,5 @@
 import type { StrapiApp } from '@strapi/strapi/admin';
-import { Bell, Calendar, Clock, Mail } from '@strapi/icons';
+import { Bell, Calendar, Clock, Mail, PaperPlane } from '@strapi/icons';
 import { Outlet } from 'react-router-dom';
 
 import { hideDeveloperOnlyAdminPermissions } from './admin-navigation-visibility.helper';
@@ -21,6 +21,11 @@ import {
   INJECT_COLUMN_IN_TABLE_HOOK,
 } from './enum-list-cells/enum-list-cells.helper';
 import { LeadExportButton } from './lead-export/LeadExportButton';
+import {
+  mailLogPermissions,
+  mailLogTranslationId,
+  mailLogTranslations,
+} from './mail-log/mail-log.helper';
 import { notificationSettingsPermissions } from './notification-settings/notification-settings.helper';
 import { createLeadListRedirect } from './lead-shortcuts/LeadListRedirect';
 import { watchLeadNavHighlight } from './lead-shortcuts/lead-nav-highlight.helper';
@@ -88,6 +93,7 @@ const config = {
           value,
         ]),
       ),
+      ...mailLogTranslations,
       ...Object.fromEntries(
         Object.entries(reservationInboxVietnameseTranslations).map(([key, value]) => [
           `reservation-inbox.${key}`,
@@ -112,8 +118,8 @@ export default {
   register(app: StrapiApp) {
     registeredApp = app;
     // Rail order (Strapi sorts by position): Home 0, then the day-to-day lead
-    // screens, Content Manager 1, Media Library 4, audit log 8, and Settings,
-    // hardcoded at 9, stays last.
+    // screens, Content Manager 1, Media Library 4, mail log 7, audit log 8, and
+    // Settings, hardcoded at 9, stays last.
     // Registered in every build mode: the audit log is a product screen, not a
     // developer tool. The link is permission-gated by auditLogPermissions.read.
     app.addMenuLink({
@@ -126,6 +132,14 @@ export default {
       Component: () => import('./audit-log/AuditLogScreen'),
       permissions: auditLogPermissions.read,
       position: 8,
+    });
+    app.addMenuLink({
+      to: '/plugins/mail-log',
+      icon: PaperPlane,
+      intlLabel: { id: mailLogTranslationId('title'), defaultMessage: 'Nhật ký email' },
+      Component: () => import('./mail-log/MailLogScreen'),
+      permissions: mailLogPermissions.read,
+      position: 7,
     });
     app.addMenuLink({
       to: '/plugins/reservation-inbox',

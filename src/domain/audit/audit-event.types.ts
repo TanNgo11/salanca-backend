@@ -40,6 +40,7 @@ export enum AuditAction {
   WebhookUpdate = 'webhook_update',
   WebhookDelete = 'webhook_delete',
   NotificationSettingsUpdate = 'notification_settings_update',
+  MailResend = 'mail_resend',
 }
 
 export enum AuditEventSource {
@@ -65,6 +66,7 @@ export enum AuditTargetType {
   TransferToken = 'transfer_token',
   Webhook = 'webhook',
   Setting = 'setting',
+  Mail = 'mail',
 }
 
 export enum AuditHttpMethod {

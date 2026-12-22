@@ -1,0 +1,178 @@
+{
+  "kind": "collectionType",
+  "collectionName": "mail_logs",
+  "info": {
+    "singularName": "mail-log",
+    "pluralName": "mail-logs",
+    "displayName": "Nhật ký email",
+    "description": "Mỗi email hệ thống đã gửi, lỗi hoặc bỏ qua; tự xoá sau 90 ngày"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {
+    "content-manager": {
+      "visible": false
+    },
+    "content-type-builder": {
+      "visible": false
+    }
+  },
+  "attributes": {
+    "logId": { "type": "string", "required": true, "unique": true, "maxLength": 64 },
+    "mailKind": {
+      "type": "enumeration",
+      "enum": [
+        "reservation-received",
+        "reservation-confirmed",
+        "reservation-staff",
+        "contact-staff",
+        "test",
+        "system"
+      ],
+      "required": true
+    },
+    "mailStatus": {
+      "type": "enumeration",
+      "enum": [
+        "sending",
+        "sent",
+        "delivered",
+        "delayed",
+        "retrying",
+        "failed",
+        "bounced",
+        "complained",
+        "skipped",
+        "unknown"
+      ],
+      "required": true
+    },
+    "recipients": { "type": "text", "private": true },
+    "sender": { "type": "string", "maxLength": 320, "private": true },
+    "replyTo": { "type": "string", "maxLength": 320, "private": true },
+    "subject": { "type": "text", "private": true },
+    "bodyHtml": { "type": "text", "private": true },
+    "bodyText": { "type": "text", "private": true },
+    "reasonCode": { "type": "string", "maxLength": 64 },
+    "reasonDetail": { "type": "text", "private": true },
+    "messageId": { "type": "string", "maxLength": 320 },
+    "providerEmailId": { "type": "string", "maxLength": 128 },
+    "idempotencyKey": { "type": "string", "maxLength": 128, "private": true },
+    "attemptCount": { "type": "integer", "required": true, "default": 0 },
+    "autoRetry": { "type": "boolean", "required": true, "default": false },
+    "autoRetryCount": { "type": "integer", "required": true, "default": 0 },
+    "attemptStartedAt": { "type": "datetime" },
+    "nextAttemptAt": { "type": "datetime" },
+    "lastEventAt": { "type": "datetime" },
+    "loggedAt": { "type": "datetime", "required": true },
+    "timeline": { "type": "json", "private": true },
+    "relatedUid": { "type": "string", "maxLength": 128 },
+    "relatedDocumentId": { "type": "string", "maxLength": 64 },
+    "retryOf": { "type": "string", "maxLength": 64 }
+  },
+  "config": {
+    "metadatas": {
+      "logId": {
+        "edit": { "label": "Mã nhật ký" },
+        "list": { "label": "Mã nhật ký" }
+      },
+      "mailKind": {
+        "edit": { "label": "Loại email" },
+        "list": { "label": "Loại email" }
+      },
+      "mailStatus": {
+        "edit": { "label": "Trạng thái" },
+        "list": { "label": "Trạng thái" }
+      },
+      "recipients": {
+        "edit": { "label": "Người nhận" },
+        "list": { "label": "Người nhận" }
+      },
+      "sender": {
+        "edit": { "label": "Người gửi" },
+        "list": { "label": "Người gửi" }
+      },
+      "replyTo": {
+        "edit": { "label": "Trả lời về" },
+        "list": { "label": "Trả lời về" }
+      },
+      "subject": {
+        "edit": { "label": "Tiêu đề" },
+        "list": { "label": "Tiêu đề" }
+      },
+      "bodyHtml": {
+        "edit": { "label": "Nội dung HTML" },
+        "list": { "label": "Nội dung HTML" }
+      },
+      "bodyText": {
+        "edit": { "label": "Nội dung chữ thường" },
+        "list": { "label": "Nội dung chữ thường" }
+      },
+      "reasonCode": {
+        "edit": { "label": "Mã lý do" },
+        "list": { "label": "Mã lý do" }
+      },
+      "reasonDetail": {
+        "edit": { "label": "Chi tiết lý do" },
+        "list": { "label": "Chi tiết lý do" }
+      },
+      "messageId": {
+        "edit": { "label": "Message-ID" },
+        "list": { "label": "Message-ID" }
+      },
+      "providerEmailId": {
+        "edit": { "label": "Mã Resend" },
+        "list": { "label": "Mã Resend" }
+      },
+      "idempotencyKey": {
+        "edit": { "label": "Khoá chống gửi trùng" },
+        "list": { "label": "Khoá chống gửi trùng" }
+      },
+      "attemptCount": {
+        "edit": { "label": "Số lần gửi" },
+        "list": { "label": "Số lần gửi" }
+      },
+      "autoRetry": {
+        "edit": { "label": "Tự gửi lại" },
+        "list": { "label": "Tự gửi lại" }
+      },
+      "autoRetryCount": {
+        "edit": { "label": "Số lần tự gửi lại" },
+        "list": { "label": "Số lần tự gửi lại" }
+      },
+      "attemptStartedAt": {
+        "edit": { "label": "Bắt đầu gửi lúc" },
+        "list": { "label": "Bắt đầu gửi lúc" }
+      },
+      "nextAttemptAt": {
+        "edit": { "label": "Gửi lại lúc" },
+        "list": { "label": "Gửi lại lúc" }
+      },
+      "lastEventAt": {
+        "edit": { "label": "Sự kiện gần nhất lúc" },
+        "list": { "label": "Sự kiện gần nhất lúc" }
+      },
+      "loggedAt": {
+        "edit": { "label": "Ghi nhận lúc" },
+        "list": { "label": "Ghi nhận lúc" }
+      },
+      "timeline": {
+        "edit": { "label": "Diễn biến" },
+        "list": { "label": "Diễn biến" }
+      },
+      "relatedUid": {
+        "edit": { "label": "Loại dữ liệu liên quan" },
+        "list": { "label": "Loại dữ liệu liên quan" }
+      },
+      "relatedDocumentId": {
+        "edit": { "label": "Mã dữ liệu liên quan" },
+        "list": { "label": "Mã dữ liệu liên quan" }
+      },
+      "retryOf": {
+        "edit": { "label": "Gửi lại từ" },
+        "list": { "label": "Gửi lại từ" }
+      }
+    }
+  }
+}

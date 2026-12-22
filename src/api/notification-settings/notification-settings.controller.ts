@@ -7,6 +7,7 @@ import {
   isFormNotifySmtpConfigured,
 } from '../../domain/form-intake/form-lead-notify';
 import { resolveIntentionalEmailSend } from '../../domain/form-intake/send-form-lead-notify';
+import { withMailContext } from '../../domain/mail-log/mail-context';
 import {
   buildTestNotificationEmail,
   isNotificationKind,
@@ -105,7 +106,9 @@ export const createNotificationSettingsController = (strapi: Core.Strapi) => {
         }
         lastTestAt.set(kind, now);
         try {
-          await send({ to: recipients.join(', '), ...buildTestNotificationEmail(kind) });
+          await withMailContext({ mailKind: 'test', autoRetry: false }, () =>
+            send({ to: recipients.join(', '), ...buildTestNotificationEmail(kind) }),
+          );
         } catch (error) {
           // Nothing went out, so the cooldown must not block a retry.
           lastTestAt.delete(kind);

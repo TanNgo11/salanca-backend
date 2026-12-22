@@ -16,8 +16,8 @@ Resend transports mail only. It is not a second CMS or booking system.
 
 Delivery is **scheduled after** the public `201` response is prepared so SMTP
 latency does not block the client. Failure is **logged**
-(`form lead notify failed`) and **never** turns a create into an error. There is
-no application-level retry queue. Invalid `FORM_NOTIFY_TO` (set but no valid
+(`form lead notify failed`) and **never** turns a create into an error.
+Temporary failures are retried from the mail log (below). Invalid `FORM_NOTIFY_TO` (set but no valid
 addresses) logs a warn and skips send.
 
 ## Production Resend profile
@@ -28,7 +28,7 @@ addresses) logs a warn and skips send.
 | Port | `587` or `2587` (STARTTLS) or `465` (implicit TLS) |
 | User | always `resend` |
 | Password | Resend API key (`re_...`) → `EMAIL_SMTP_KEY` |
-| From / Reply-To | Must belong to `EMAIL_SENDER_DOMAIN` (verified in Resend) |
+| From / Reply-To | Must belong to `EMAIL_SENDER_DOMAIN` (verified in Resend). The verified domain is `salancarest.com.vn` (checked 2026-12-22); `salanca.com.vn` is rejected with `550 … domain is not verified` |
 
 References: [Resend SMTP](https://resend.com/docs/send-with-smtp),
 [API keys](https://resend.com/api-keys), [Domains](https://resend.com/domains).
@@ -87,6 +87,47 @@ default can be taken over unchanged. If `FORM_NOTIFY_TO` holds more than 10 addr
 warns and keeps the first 10. Each save writes one `notification_settings_update` audit row (no
 addresses in the row).
 
+## Mail log
+
+Admin → **Nhật ký email**. `installMailLog` wraps the email provider's `send` at bootstrap, so
+every email is recorded, whoever sends it. A failing log never blocks an email, and the caller
+still gets the original error.
+
+- **Content:** emails sent inside `withMailContext({ mailKind, … })` keep subject and body so they
+  can be resent. Any other email is logged as `system` without subject or body and cannot be
+  resent, because it may hold a reset link or a one-time code. Label every new email type.
+- **Not sent:** a guest without an email, missing SMTP settings and an empty staff list are logged
+  as `skipped` with the reason.
+- **Automatic retry:** network errors, timeouts and SMTP 4xx, after 1, 5 and 25 minutes. SMTP 5xx
+  and login errors are not retried. "Gửi thử" emails are never retried automatically. Automatic
+  attempts share one `Resend-Idempotency-Key`.
+- **"Gửi lại":** sends the stored content again. A corrected address creates a new row linked by
+  `retryOf`. An email that may have arrived needs a confirmation first. Each resend writes a
+  `mail_resend` audit row without addresses.
+- **`unknown`:** the server stopped during a send. Not retried, because the email may have left.
+- **Retention:** rows older than 90 days are deleted daily at 03:30 server time.
+- Server logs carry log ids and error codes only, never addresses.
+
+### Delivery results (Resend webhook)
+
+Without it, "Đã gửi" only means Resend accepted the email. To see delivered / bounced / spam:
+
+1. Resend → Webhooks → add `https://<backend-domain>/api/v1/webhooks/resend` with the events
+   `email.delivered`, `email.delivery_delayed`, `email.bounced`, `email.complained`,
+   `email.failed`, `email.suppressed`.
+2. Set `RESEND_WEBHOOK_SECRET` (`whsec_…`) on the backend and restart. Unset = the route returns 404.
+
+Requests need a valid Svix signature at most 5 minutes old. Events are matched on the Resend email
+id, then on `Message-ID`; an event that matches nothing logs a warning. Checked against real Resend
+on 2026-12-22: the SMTP reply `250 <id>` is the Resend email id, so the log stores it at send time.
+Resend replaces our `Message-ID`, so that fallback rarely matches. The Resend account also serves
+other domains: events whose sender is not on the `EMAIL_FROM_ADDRESS` domain are ignored. A secret
+shorter than 16 bytes (for example a bare `whsec_`) is refused. Receiving the webhook itself can
+only be checked on a public URL.
+
+`pnpm run smoke:mail-log` checks all of this against a non-production database and a fake SMTP
+server on 127.0.0.1.
+
 ## Ownership (fill before launch)
 
 | Area | Owner |
@@ -108,5 +149,8 @@ addresses in the row).
 | Guest receipt sender | `src/domain/form-intake/send-reservation-confirmation.ts` |
 | Recipient settings (pure) | `src/domain/notification-settings/notification-settings.ts` |
 | Recipient settings store | `src/domain/notification-settings/notification-settings.store.ts` |
+| Mail log (send wrapper, retry, webhook rules) | `src/domain/mail-log/` |
+| Mail log routes and webhook | `src/api/mail-log/` |
+| Mail log screen | `src/admin/mail-log/` |
 | Admin routes | `src/api/notification-settings/` |
 | Admin screen | `src/admin/notification-settings/` |

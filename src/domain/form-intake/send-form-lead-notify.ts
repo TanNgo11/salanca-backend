@@ -12,6 +12,8 @@ import {
   notifyFormLead,
   type FormLeadNotifyPayload,
 } from './form-lead-notify';
+import { recordSkippedMail } from '../mail-log/install-mail-log';
+import { withMailContext, type MailContext } from '../mail-log/mail-context';
 import { resolveKindRecipients } from '../notification-settings/notification-settings';
 import { readNotificationSettings } from '../notification-settings/notification-settings.store';
 
@@ -72,6 +74,12 @@ export async function sendFormLeadNotify(
   strapi: Core.Strapi,
   payload: FormLeadNotifyPayload,
 ): Promise<void> {
+  const mail: MailContext = {
+    mailKind: payload.kind === 'contact-message' ? 'contact-staff' : 'reservation-staff',
+    relatedUid: `api::${payload.kind}.${payload.kind}`,
+    relatedDocumentId: payload.documentId,
+    autoRetry: true,
+  };
   try {
     const log = {
       info: (message: string, meta?: Record<string, unknown>) =>
@@ -89,6 +97,7 @@ export async function sendFormLeadNotify(
           { kind: payload.kind, documentId: payload.documentId },
         );
       }
+      await recordSkippedMail(strapi, mail, 'smtp_not_configured');
       return;
     }
 
@@ -105,6 +114,7 @@ export async function sendFormLeadNotify(
     }
     const recipients = resolveKindRecipients(stored, payload.kind, process.env, log);
     if (recipients.length === 0) {
+      await recordSkippedMail(strapi, mail, 'recipient_list_empty');
       return;
     }
 
@@ -114,6 +124,7 @@ export async function sendFormLeadNotify(
         kind: payload.kind,
         documentId: payload.documentId,
       });
+      await recordSkippedMail(strapi, mail, 'smtp_not_configured', recipients.join(', '));
       return;
     }
 
@@ -122,12 +133,7 @@ export async function sendFormLeadNotify(
       recipients,
       log,
       send: async ({ to, subject, text, html }) => {
-        await sendEmail({
-          to: to.join(', '),
-          subject,
-          text,
-          html,
-        });
+        await withMailContext(mail, () => sendEmail({ to: to.join(', '), subject, text, html }));
       },
     });
   } catch (error: unknown) {

@@ -500,6 +500,7 @@ export interface ApiAuditEventAuditEvent extends Struct.CollectionTypeSchema {
         'webhook_update',
         'webhook_delete',
         'notification_settings_update',
+        'mail_resend',
       ]
     > &
       Schema.Attribute.Required;
@@ -590,6 +591,7 @@ export interface ApiAuditEventAuditEvent extends Struct.CollectionTypeSchema {
         'transfer_token',
         'webhook',
         'setting',
+        'mail',
       ]
     > &
       Schema.Attribute.Required;
@@ -1903,6 +1905,132 @@ export interface ApiLocationLocation extends Struct.CollectionTypeSchema {
           localized: true;
         };
       }>;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
+export interface ApiMailLogMailLog extends Struct.CollectionTypeSchema {
+  collectionName: 'mail_logs';
+  info: {
+    description: 'M\u1ED7i email h\u1EC7 th\u1ED1ng \u0111\u00E3 g\u1EEDi, l\u1ED7i ho\u1EB7c b\u1ECF qua; t\u1EF1 xo\u00E1 sau 90 ng\u00E0y';
+    displayName: 'Nh\u1EADt k\u00FD email';
+    pluralName: 'mail-logs';
+    singularName: 'mail-log';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  pluginOptions: {
+    'content-manager': {
+      visible: false;
+    };
+    'content-type-builder': {
+      visible: false;
+    };
+  };
+  attributes: {
+    attemptCount: Schema.Attribute.Integer &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<0>;
+    attemptStartedAt: Schema.Attribute.DateTime;
+    autoRetry: Schema.Attribute.Boolean &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<false>;
+    autoRetryCount: Schema.Attribute.Integer &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<0>;
+    bodyHtml: Schema.Attribute.Text & Schema.Attribute.Private;
+    bodyText: Schema.Attribute.Text & Schema.Attribute.Private;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    idempotencyKey: Schema.Attribute.String &
+      Schema.Attribute.Private &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 128;
+      }>;
+    lastEventAt: Schema.Attribute.DateTime;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::mail-log.mail-log'
+    > &
+      Schema.Attribute.Private;
+    loggedAt: Schema.Attribute.DateTime & Schema.Attribute.Required;
+    logId: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.Unique &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 64;
+      }>;
+    mailKind: Schema.Attribute.Enumeration<
+      [
+        'reservation-received',
+        'reservation-confirmed',
+        'reservation-staff',
+        'contact-staff',
+        'test',
+        'system',
+      ]
+    > &
+      Schema.Attribute.Required;
+    mailStatus: Schema.Attribute.Enumeration<
+      [
+        'sending',
+        'sent',
+        'delivered',
+        'delayed',
+        'retrying',
+        'failed',
+        'bounced',
+        'complained',
+        'skipped',
+        'unknown',
+      ]
+    > &
+      Schema.Attribute.Required;
+    messageId: Schema.Attribute.String &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 320;
+      }>;
+    nextAttemptAt: Schema.Attribute.DateTime;
+    providerEmailId: Schema.Attribute.String &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 128;
+      }>;
+    publishedAt: Schema.Attribute.DateTime;
+    reasonCode: Schema.Attribute.String &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 64;
+      }>;
+    reasonDetail: Schema.Attribute.Text & Schema.Attribute.Private;
+    recipients: Schema.Attribute.Text & Schema.Attribute.Private;
+    relatedDocumentId: Schema.Attribute.String &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 64;
+      }>;
+    relatedUid: Schema.Attribute.String &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 128;
+      }>;
+    replyTo: Schema.Attribute.String &
+      Schema.Attribute.Private &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 320;
+      }>;
+    retryOf: Schema.Attribute.String &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 64;
+      }>;
+    sender: Schema.Attribute.String &
+      Schema.Attribute.Private &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 320;
+      }>;
+    subject: Schema.Attribute.Text & Schema.Attribute.Private;
+    timeline: Schema.Attribute.JSON & Schema.Attribute.Private;
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
@@ -3303,6 +3431,7 @@ declare module '@strapi/strapi' {
       'api::header-setting.header-setting': ApiHeaderSettingHeaderSetting;
       'api::home-page.home-page': ApiHomePageHomePage;
       'api::location.location': ApiLocationLocation;
+      'api::mail-log.mail-log': ApiMailLogMailLog;
       'api::menu-category.menu-category': ApiMenuCategoryMenuCategory;
       'api::menu-item.menu-item': ApiMenuItemMenuItem;
       'api::menu-package.menu-package': ApiMenuPackageMenuPackage;

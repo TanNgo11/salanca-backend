@@ -127,6 +127,7 @@ const ACTION_LABELS: Readonly<Record<AuditAction, string>> = {
   [AuditAction.WebhookUpdate]: 'Cập nhật webhook',
   [AuditAction.WebhookDelete]: 'Xóa webhook',
   [AuditAction.NotificationSettingsUpdate]: 'Cập nhật email thông báo',
+  [AuditAction.MailResend]: 'Gửi lại email',
 };
 
 const CATEGORY_VALUES = new Set<string>(Object.values(AuditEventCategory));
@@ -155,6 +156,7 @@ const TARGET_TYPE_LABELS: Readonly<Record<AuditTargetType, string>> = {
   [AuditTargetType.TransferToken]: 'Transfer token',
   [AuditTargetType.Webhook]: 'Webhook',
   [AuditTargetType.Setting]: 'Cài đặt hệ thống',
+  [AuditTargetType.Mail]: 'Email',
 };
 
 /**

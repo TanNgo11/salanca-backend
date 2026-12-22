@@ -65,6 +65,8 @@ const config = ({ env }: Core.Config.Shared.ConfigParams): Core.Config.Middlewar
         jsonLimit: '256kb',
         formLimit: '256kb',
         textLimit: '256kb',
+        // Resend signs the exact request bytes, which JSON parsing would lose.
+        ...(env('RESEND_WEBHOOK_SECRET', '') ? { includeUnparsed: true } : {}),
       },
     },
     // Admin audit trail: login outcomes, role-permission saves, token and

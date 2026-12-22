@@ -37,6 +37,7 @@
     "smoke:api": "node scripts/smoke-api.mjs",
     "smoke:contact-form": "node scripts/smoke-contact-form.mjs",
     "smoke:reservation-form": "node scripts/smoke-reservation-form.mjs",
+    "smoke:mail-log": "node scripts/smoke-mail-log.mjs",
     "check": "pnpm run lint && pnpm run verify:schema && pnpm run typecheck && pnpm run test && pnpm run build",
     "check:phase3": "pnpm run verify:schema && pnpm run smoke:crud && pnpm run smoke:i18n && pnpm run typecheck && pnpm run test && pnpm run build",
     "check:phase6": "pnpm run check && pnpm run smoke:api",
