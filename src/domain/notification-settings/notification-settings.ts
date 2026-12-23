@@ -2,9 +2,12 @@
  * Staff notification recipients per form kind, edited in Admin.
  * Adding a kind (e.g. `order`) = one entry in NOTIFICATION_KINDS + its label.
  */
+import { paragraph, renderEmailFrame } from '../email-layout/email-layout';
+import type { RestaurantFacts } from '../email-layout/restaurant-facts';
 import {
   parseFormNotifyRecipients,
   resolveFormNotifyRecipients,
+  type FormLeadEmailMessage,
   type FormLeadNotifyLog,
 } from '../form-intake/form-lead-notify';
 import { isValidEmailAddress } from '../../shared/email/email';
@@ -108,12 +111,20 @@ export const resolveKindRecipients = (
 
 export const buildTestNotificationEmail = (
   kind: NotificationKind,
-): { subject: string; text: string; html: string } => {
+  restaurant: RestaurantFacts,
+): FormLeadEmailMessage => {
   const label = NOTIFICATION_KIND_LABELS_VI[kind];
-  const line = `Đây là email thử cho mục "${label}". Nếu bạn nhận được, email báo khách mới của mục này sẽ về hộp thư này.`;
+  const line = `Bạn nhận được email này nghĩa là hộp thư đã sẵn sàng. Email báo khách mới của mục "${label}" sẽ về đây.`;
   return {
     subject: `[Salanca] Email thử — ${label}`,
     text: `${line}\n`,
-    html: `<p>${line.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;')}</p>`,
+    html: renderEmailFrame({
+      locale: 'vi',
+      audience: 'staff',
+      restaurant,
+      title: `Email thử: ${label}`,
+      preview: line,
+      body: paragraph(line),
+    }),
   };
 };

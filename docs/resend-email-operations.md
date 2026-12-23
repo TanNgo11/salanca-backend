@@ -72,7 +72,19 @@ receipt in the language of the page they booked from (`sourceLocale`).
   missing values are left out.
 - Sent after the 201 response; failures are logged with `documentId` and an error code only.
 - Anyone can type another person's address into the form. Turnstile and the per-IP rate limit
-  bound the volume; the email has no links or marketing copy.
+  bound the volume; the only links are the restaurant's own phone and map, and there is no marketing copy.
+
+## Email design
+
+All emails share one frame (`src/domain/email-layout/email-layout.ts`): logo, blue title block, body,
+footer. Guest emails also get call and directions buttons.
+
+- Logo, brand name, hotline, address and map link come from the published `global-setting`. Missing
+  values are left out. If the read fails, the email still goes out with the brand name only.
+- The logo is linked, not attached, so it needs a public `https` URL (S3). A local upload is
+  replaced by the brand name. The 500 px `small` size is used when it exists.
+- Tables and inline styles only. Check Gmail and Outlook after a layout change.
+- Callers pass plain text; the layout escapes it. Every email also has a plain text version.
 
 ## Staff recipients in Admin
 
@@ -143,9 +155,10 @@ server on 127.0.0.1.
 | --- | --- |
 | SMTP config | `config/transactional-email.helper.ts` |
 | Plugin wire | `config/plugins.ts` (when host set) |
+| Email frame, brand facts | `src/domain/email-layout/` |
 | Message + parse recipients | `src/domain/form-intake/form-lead-notify.ts` |
 | Strapi send adapter | `src/domain/form-intake/send-form-lead-notify.ts` |
-| Guest receipt message | `src/domain/form-intake/reservation-confirmation-email.ts` |
+| Guest messages | `src/domain/form-intake/reservation-confirmation-email.ts`, `reservation-confirmed-email.ts`, `reservation-guest-email.ts` |
 | Guest receipt sender | `src/domain/form-intake/send-reservation-confirmation.ts` |
 | Recipient settings (pure) | `src/domain/notification-settings/notification-settings.ts` |
 | Recipient settings store | `src/domain/notification-settings/notification-settings.store.ts` |

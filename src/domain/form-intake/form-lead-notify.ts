@@ -8,6 +8,19 @@
  */
 
 import { isValidEmailAddress } from '../../shared/email/email';
+import {
+  buttons,
+  detailRows,
+  emailHref,
+  formatEmailDate,
+  notice,
+  phoneHref,
+  quote,
+  renderEmailFrame,
+  type EmailLink,
+  type EmailRow,
+} from '../email-layout/email-layout';
+import type { RestaurantFacts } from '../email-layout/restaurant-facts';
 
 export type ContactLeadNotifyPayload = {
   kind: 'contact-message';
@@ -61,11 +74,6 @@ export type FormLeadEmailSender = (input: {
   text: string;
   html: string;
 }) => Promise<void>;
-
-type EmailField = {
-  label: string;
-  value?: string | number;
-};
 
 /** Stable error code for logs (never includes recipients or SMTP bodies). */
 export function formatNotifyErrorCode(error: unknown): string {
@@ -135,52 +143,71 @@ export function sanitizeSubjectFragment(value: string): string {
     .trim();
 }
 
-const escapeHtml = (value: string): string =>
-  value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-
-const renderLeadEmail = (input: {
+type StaffEmailInput = {
   subject: string;
   title: string;
-  kindLabel: string;
-  fields: EmailField[];
-  bodyLabel?: string;
-  body?: string;
-}): FormLeadEmailMessage => {
+  restaurant: RestaurantFacts;
+  highlight?: string;
+  subtitle?: string;
+  preview: string;
+  warning?: string;
+  rows: readonly EmailRow[];
+  message?: { label: string; value?: string };
+  action?: EmailLink;
+};
+
+const LOCALE_LABELS = new Map([
+  ['vi', 'Tiếng Việt'],
+  ['en', 'Tiếng Anh'],
+]);
+
+/** Slugs offered by the website form; any other value is shown as typed. */
+const OCCASION_LABELS = new Map([
+  ['birthday', 'Sinh nhật'],
+  ['anniversary', 'Kỷ niệm'],
+  ['business', 'Tiệc công ty'],
+  ['family', 'Gia đình'],
+]);
+
+const TOPIC_LABELS = new Map([
+  ['reservation', 'Đặt bàn'],
+  ['event', 'Sự kiện'],
+  ['feedback', 'Góp ý'],
+  ['newsletter', 'Đăng ký nhận tin'],
+]);
+
+const PREVIEW_LENGTH = 120;
+
+const renderStaffEmail = (input: StaffEmailInput): FormLeadEmailMessage => {
+  const body = input.message?.value;
+  const bodyLabel = input.message?.label ?? '';
+  const visit = [input.highlight, input.subtitle].filter(Boolean).join(' · ');
   const textLines = [
-    `${input.title} (${input.kindLabel})`,
-    ...input.fields
-      .filter((field) => field.value !== undefined && field.value !== '')
-      .map((field) => `${field.label}: ${field.value}`),
+    input.title,
+    ...(visit ? [visit] : []),
+    ...(input.warning ? [input.warning] : []),
+    '',
+    ...input.rows.filter((row) => row.value).map((row) => `${row.label}: ${row.value}`),
+    ...(body ? ['', `${bodyLabel}:`, body] : []),
   ];
-  if (input.body) {
-    textLines.push('', `${input.bodyLabel ?? 'Nội dung'}:`, input.body);
-  }
-
-  const rows = input.fields
-    .filter((field) => field.value !== undefined && field.value !== '')
-    .map(
-      (field) =>
-        `<tr><th align="left">${escapeHtml(field.label)}</th>` +
-        `<td>${escapeHtml(String(field.value))}</td></tr>`,
-    )
-    .join('');
-
-  const bodyHtml = input.body
-    ? `<p><strong>${escapeHtml(input.bodyLabel ?? 'Nội dung')}</strong></p>` +
-      `<pre style="white-space:pre-wrap">${escapeHtml(input.body)}</pre>`
-    : '';
 
   return {
     subject: input.subject,
     text: `${textLines.join('\n')}\n`,
-    html:
-      `<p><strong>${escapeHtml(input.title)}</strong> ` +
-      `(<code>${escapeHtml(input.kindLabel)}</code>)</p>` +
-      `<table>${rows}</table>${bodyHtml}`,
+    html: renderEmailFrame({
+      locale: 'vi',
+      audience: 'staff',
+      restaurant: input.restaurant,
+      title: input.title,
+      highlight: input.highlight,
+      subtitle: input.subtitle,
+      preview: input.preview,
+      body:
+        (input.warning ? notice(input.warning) : '') +
+        detailRows(input.rows) +
+        (body ? quote(bodyLabel, body) : '') +
+        (input.action ? buttons([input.action]) : ''),
+    }),
   };
 };
 
@@ -246,64 +273,74 @@ export function toReservationLeadNotifyPayload(
 
 export function buildContactLeadEmail(
   payload: ContactLeadNotifyPayload,
+  restaurant: RestaurantFacts,
 ): FormLeadEmailMessage {
   const name = sanitizeSubjectFragment(payload.fullName) || 'guest';
-  return renderLeadEmail({
+  const mailLink = emailHref(payload.email);
+  const callLink = phoneHref(payload.phone);
+  const callAction = callLink ? { label: 'Gọi khách', href: callLink } : undefined;
+
+  return renderStaffEmail({
     subject: `[Salanca] Liên hệ mới — ${name}`,
-    title: 'Lead liên hệ mới',
-    kindLabel: 'contact-message',
-    fields: [
-      { label: 'documentId', value: payload.documentId },
-      { label: 'Họ tên', value: payload.fullName },
-      { label: 'Email', value: payload.email },
-      { label: 'Điện thoại', value: payload.phone },
-      { label: 'Chủ đề', value: payload.topic },
-      { label: 'Locale', value: payload.sourceLocale },
-      { label: 'Path', value: payload.sourcePath },
+    title: 'Liên hệ mới từ website',
+    restaurant,
+    preview: payload.message.slice(0, PREVIEW_LENGTH),
+    rows: [
+      { label: 'Khách hàng', value: payload.fullName },
+      { label: 'Điện thoại', value: payload.phone, href: callLink },
+      { label: 'Email', value: payload.email, href: mailLink },
+      { label: 'Chủ đề', value: TOPIC_LABELS.get(payload.topic ?? '') ?? payload.topic },
+      { label: 'Ngôn ngữ', value: LOCALE_LABELS.get(payload.sourceLocale) ?? payload.sourceLocale },
     ],
-    bodyLabel: 'Nội dung',
-    body: payload.message,
+    message: { label: 'Nội dung', value: payload.message },
+    action: mailLink ? { label: 'Trả lời khách', href: mailLink } : callAction,
   });
 }
 
 export function buildReservationLeadEmail(
   payload: ReservationLeadNotifyPayload,
+  restaurant: RestaurantFacts,
 ): FormLeadEmailMessage {
   const name = sanitizeSubjectFragment(payload.fullName) || 'guest';
-  const overlapNote =
-    payload.overlapCount > 0
-      ? sanitizeSubjectFragment(` (cảnh báo overlap: ${payload.overlapCount})`)
-      : '';
+  const overlap = payload.overlapCount;
+  const callLink = phoneHref(payload.phone);
+  const visit = `${payload.preferredTime}, ${formatEmailDate(payload.preferredDate)}`;
+  const guests = `${payload.guestCount} khách`;
 
-  return renderLeadEmail({
-    subject: `[Salanca] Đặt bàn mới — ${name}${overlapNote}`,
-    title: 'Lead đặt bàn mới',
-    kindLabel: 'reservation-request',
-    fields: [
-      { label: 'documentId', value: payload.documentId },
-      { label: 'Họ tên', value: payload.fullName },
-      { label: 'Điện thoại', value: payload.phone },
-      { label: 'Email', value: payload.email },
-      { label: 'Ngày', value: payload.preferredDate },
-      { label: 'Giờ', value: payload.preferredTime },
-      { label: 'Số khách', value: payload.guestCount },
-      { label: 'Dịp', value: payload.occasion },
-      { label: 'Menu mode', value: payload.menuSelectionMode },
-      { label: 'Overlap count', value: payload.overlapCount },
-      { label: 'Locale', value: payload.sourceLocale },
-      { label: 'Path', value: payload.sourcePath },
+  return renderStaffEmail({
+    subject: `[Salanca] Đặt bàn mới — ${name}${overlap > 0 ? ` (trùng khung giờ: ${overlap})` : ''}`,
+    title: 'Đơn đặt bàn mới',
+    restaurant,
+    highlight: visit,
+    subtitle: guests,
+    preview: `${visit} · ${guests} · ${payload.phone}`,
+    warning: overlap > 0 ? `Trùng khung giờ với ${overlap} đơn khác` : undefined,
+    rows: [
+      { label: 'Khách hàng', value: payload.fullName },
+      { label: 'Điện thoại', value: payload.phone, href: callLink },
+      { label: 'Email', value: payload.email, href: emailHref(payload.email) },
+      { label: 'Dịp', value: OCCASION_LABELS.get(payload.occasion ?? '') ?? payload.occasion },
+      {
+        label: 'Thực đơn',
+        value:
+          payload.menuSelectionMode === 'now'
+            ? 'Khách đã chọn món, xem trong Hộp thư đặt bàn'
+            : undefined,
+      },
+      { label: 'Ngôn ngữ', value: LOCALE_LABELS.get(payload.sourceLocale) ?? payload.sourceLocale },
     ],
-    bodyLabel: 'Ghi chú',
-    body: payload.note,
+    message: { label: 'Ghi chú của khách', value: payload.note },
+    action: callLink ? { label: 'Gọi khách', href: callLink } : undefined,
   });
 }
 
 export function buildFormLeadEmail(
   payload: FormLeadNotifyPayload,
+  restaurant: RestaurantFacts,
 ): FormLeadEmailMessage {
   return payload.kind === 'contact-message'
-    ? buildContactLeadEmail(payload)
-    : buildReservationLeadEmail(payload);
+    ? buildContactLeadEmail(payload, restaurant)
+    : buildReservationLeadEmail(payload, restaurant);
 }
 
 /**
@@ -312,6 +349,7 @@ export function buildFormLeadEmail(
 export async function notifyFormLead(options: {
   payload: FormLeadNotifyPayload;
   recipients: string[];
+  restaurant: RestaurantFacts;
   send: FormLeadEmailSender;
   log: FormLeadNotifyLog;
 }): Promise<{ sent: boolean }> {
@@ -319,7 +357,7 @@ export async function notifyFormLead(options: {
     return { sent: false };
   }
 
-  const message = buildFormLeadEmail(options.payload);
+  const message = buildFormLeadEmail(options.payload, options.restaurant);
 
   try {
     await options.send({

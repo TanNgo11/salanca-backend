@@ -140,6 +140,9 @@ kênh công khai.
 email (tối đa 10). Để trống một mục = không gửi email cho mục đó. Bấm **Lưu**, rồi **Gửi thử** để
 kiểm tra hộp thư (xem cả Spam). Chỉ Super Admin và vai trò Quản lý thấy mục này.
 
+Logo, hotline, địa chỉ và link chỉ đường trong mọi email lấy từ **Cấu hình chung**. Sửa ở đó và bấm
+Publish, email sau sẽ dùng thông tin mới.
+
 ## Nhật ký email (2026-12-22)
 
 Menu **Nhật ký email** cho biết email nào đã gửi, email nào chưa và vì sao. Mặc định chỉ Super

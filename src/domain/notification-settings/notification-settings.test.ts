@@ -139,7 +139,7 @@ describe('resolveKindRecipients', () => {
 
 describe('buildTestNotificationEmail', () => {
   it('names the kind in subject and body', () => {
-    const message = buildTestNotificationEmail('reservation-request');
+    const message = buildTestNotificationEmail('reservation-request', { brandName: 'Salanca' });
     expect(message.subject).toBe('[Salanca] Email thử — Đặt bàn');
     expect(message.text).toContain('Đặt bàn');
     expect(message.html).toContain('Đặt bàn');

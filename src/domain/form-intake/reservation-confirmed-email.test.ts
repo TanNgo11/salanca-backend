@@ -19,18 +19,20 @@ describe('reservation confirmed email', () => {
   it('writes Vietnamese for VI requests and says the table is confirmed', () => {
     const email = buildReservationConfirmedEmail({ ...base, locale: 'vi' });
     expect(email.subject).toBe('Salanca Brazil đã xác nhận đặt bàn của bạn');
-    expect(email.text).toContain('đã xác nhận giữ bàn cho bạn');
-    expect(email.text).toContain('15/06/2030 lúc 19:00');
+    expect(email.text).toContain('Bàn của bạn đã được xác nhận');
+    expect(email.text).toContain('19:00, 15/06/2030');
     expect(email.text).toContain('4 khách');
     expect(email.text).toContain('Hotline: 0989 561 159');
     expect(email.text).not.toContain('chưa phải xác nhận');
     expect(email.html).toContain('Nguyễn Văn An');
+    expect(email.html).toContain('Bàn của bạn đã được xác nhận');
+    expect(email.html).not.toContain('chưa phải xác nhận');
   });
 
   it('writes English for EN requests', () => {
     const email = buildReservationConfirmedEmail({ ...base, locale: 'en', guestCount: 1 });
     expect(email.subject).toBe('Salanca Brazil confirmed your reservation');
-    expect(email.text).toContain('15/06/2030 at 19:00');
+    expect(email.text).toContain('19:00, 15/06/2030');
     expect(email.text).toContain('1 guest');
     expect(email.text).not.toContain('1 guests');
     expect(email.text).not.toContain('not yet a confirmed booking');

@@ -69,6 +69,20 @@ describe('sendReservationConfirmation', () => {
     );
   });
 
+  it('still sends with the brand name only when the CMS read fails', async () => {
+    vi.stubEnv('EMAIL_SMTP_HOST', 'smtp.resend.com');
+    const { strapi, send, findFirst, log } = buildStrapi();
+    findFirst.mockRejectedValueOnce(Object.assign(new Error('db down'), { code: 'ECONNREFUSED' }));
+    await sendReservationConfirmation(strapi, input);
+    expect(send).toHaveBeenCalledWith(
+      expect.objectContaining({ subject: 'Salanca received your reservation request' }),
+    );
+    expect(log.warn).toHaveBeenCalledWith(
+      'restaurant facts unavailable, email uses the brand name only',
+      { locale: 'en', code: 'Error:ECONNREFUSED' },
+    );
+  });
+
   it('logs a code and swallows SMTP failures', async () => {
     vi.stubEnv('EMAIL_SMTP_HOST', 'smtp.resend.com');
     const failing = vi.fn(async () => {

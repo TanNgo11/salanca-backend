@@ -6,14 +6,13 @@
  */
 import type { Core } from '@strapi/strapi';
 
+import { loadRestaurantFacts } from '../email-layout/restaurant-facts';
 import { recordSkippedMail } from '../mail-log/install-mail-log';
 import { withMailContext, type MailContext } from '../mail-log/mail-context';
 import { formatNotifyErrorCode, type FormLeadEmailMessage } from './form-lead-notify';
-import {
-  buildReservationConfirmationEmail,
-  type ReservationConfirmationInput,
-} from './reservation-confirmation-email';
+import { buildReservationConfirmationEmail } from './reservation-confirmation-email';
 import { buildReservationConfirmedEmail } from './reservation-confirmed-email';
+import type { ReservationGuestEmailInput } from './reservation-guest-email';
 import { resolveIntentionalEmailSend } from './send-form-lead-notify';
 
 export type ReservationConfirmationRequest = {
@@ -27,30 +26,10 @@ export type ReservationConfirmationRequest = {
   guestCount: number;
 };
 
-const GLOBAL_SETTING_UID = 'api::global-setting.global-setting' as const;
-const FALLBACK_BRAND = 'Salanca';
-
-const text = (value: unknown): string | undefined =>
-  typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined;
-
-async function loadRestaurantFacts(strapi: Core.Strapi, locale: 'vi' | 'en') {
-  const row = (await strapi.documents(GLOBAL_SETTING_UID).findFirst({
-    locale,
-    status: 'published',
-    fields: ['brandName', 'hotline', 'address'],
-  })) as { brandName?: unknown; hotline?: unknown; address?: unknown } | null;
-
-  return {
-    brandName: text(row?.brandName) ?? FALLBACK_BRAND,
-    hotline: text(row?.hotline),
-    address: text(row?.address),
-  };
-}
-
 async function sendGuestEmail(
   strapi: Core.Strapi,
   request: ReservationConfirmationRequest,
-  build: (input: ReservationConfirmationInput) => FormLeadEmailMessage,
+  build: (input: ReservationGuestEmailInput) => FormLeadEmailMessage,
   logLabel: string,
   mailKind: 'reservation-received' | 'reservation-confirmed',
 ): Promise<void> {

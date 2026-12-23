@@ -2,6 +2,7 @@ import type { Core } from '@strapi/strapi';
 
 import { writeAdminAuditForCurrentRequest } from '../../domain/audit/admin-audit-request';
 import { AuditAction, AuditTargetType } from '../../domain/audit/audit-event.types';
+import { loadRestaurantFacts } from '../../domain/email-layout/restaurant-facts';
 import {
   formatNotifyErrorCode,
   isFormNotifySmtpConfigured,
@@ -105,9 +106,10 @@ export const createNotificationSettingsController = (strapi: Core.Strapi) => {
           throw new NotificationSettingsError('Vừa gửi thử. Vui lòng đợi 30 giây.');
         }
         lastTestAt.set(kind, now);
+        const message = buildTestNotificationEmail(kind, await loadRestaurantFacts(strapi, 'vi'));
         try {
           await withMailContext({ mailKind: 'test', autoRetry: false }, () =>
-            send({ to: recipients.join(', '), ...buildTestNotificationEmail(kind) }),
+            send({ to: recipients.join(', '), ...message }),
           );
         } catch (error) {
           // Nothing went out, so the cooldown must not block a retry.

@@ -12,6 +12,8 @@ import {
   toContactLeadNotifyPayload,
 } from './form-lead-notify';
 
+const restaurant = { brandName: 'Salanca Brazil', logoUrl: 'https://cdn.example.com/logo.png' };
+
 describe('parseFormNotifyRecipients', () => {
   it('parses, lowercases, dedupes, and drops invalid', () => {
     expect(
@@ -70,14 +72,19 @@ describe('buildFormLeadEmail', () => {
       documentId: 'doc1',
       fullName: 'A <B>',
       email: 'a@example.com',
-      message: 'Hello <script>',
+      message: 'Hello <script>\nLine 2',
+      topic: 'event',
       sourceLocale: 'vi',
-    });
+    }, restaurant);
 
     expect(message.subject).toContain('A <B>');
     expect(message.subject).not.toMatch(/[\r\n]/);
     expect(message.html).toContain('A &lt;B&gt;');
-    expect(message.html).toContain('Hello &lt;script&gt;');
+    expect(message.html).toContain('Hello &lt;script&gt;<br>Line 2');
+    expect(message.html).toContain('href="mailto:a@example.com"');
+    expect(message.html).toContain('Trả lời khách');
+    expect(message.html).toContain('src="https://cdn.example.com/logo.png"');
+    expect(message.text).toContain('Chủ đề: Sự kiện');
     expect(message.text).toContain('Hello <script>');
   });
 
@@ -88,7 +95,7 @@ describe('buildFormLeadEmail', () => {
       fullName: 'Evil\r\nBcc: attacker@example.com',
       message: 'hi',
       sourceLocale: 'vi',
-    });
+    }, restaurant);
     expect(message.subject).not.toMatch(/[\r\n]/);
     expect(message.subject).toContain('Evil');
   });
@@ -105,10 +112,53 @@ describe('buildFormLeadEmail', () => {
       menuSelectionMode: 'later',
       sourceLocale: 'vi',
       overlapCount: 2,
-    });
+    }, restaurant);
 
-    expect(message.subject).toContain('overlap');
-    expect(message.text).toContain('Overlap count: 2');
+    expect(message.subject).toBe('[Salanca] Đặt bàn mới — Guest (trùng khung giờ: 2)');
+    expect(message.text).toContain('Trùng khung giờ với 2 đơn khác');
+    expect(message.html).toContain('Trùng khung giờ với 2 đơn khác');
+  });
+
+  const booking = {
+    kind: 'reservation-request' as const,
+    documentId: 'doc-internal-id',
+    fullName: 'Guest',
+    phone: '0900 555 0123',
+    email: 'guest@example.com',
+    preferredDate: '2026-12-26',
+    preferredTime: '19:00',
+    guestCount: 4,
+    occasion: 'birthday',
+    note: 'Near the window',
+    menuSelectionMode: 'later',
+    sourceLocale: 'en',
+    overlapCount: 0,
+  };
+
+  it('writes the booking for staff without internal ids or slugs', () => {
+    const { html, subject, text } = buildReservationLeadEmail(booking, restaurant);
+    expect(subject).toBe('[Salanca] Đặt bàn mới — Guest');
+    for (const part of ['19:00, 26/12/2026', '4 khách', 'Sinh nhật', 'Tiếng Anh', 'Near the window']) {
+      expect(html).toContain(part);
+      expect(text).toContain(part);
+    }
+    expect(html).toContain('href="tel:09005550123"');
+    expect(html).not.toMatch(/doc-internal-id|birthday|Trùng khung giờ|đã chọn món/);
+  });
+
+  it('tells staff when the guest already picked dishes', () => {
+    const email = buildReservationLeadEmail({ ...booking, menuSelectionMode: 'now' }, restaurant);
+    expect(email.html).toContain('Khách đã chọn món');
+  });
+
+  it('keeps an unknown occasion as typed and drops an unusable phone link', () => {
+    const { html } = buildReservationLeadEmail(
+      { ...booking, occasion: 'Farewell', phone: '"><b>call me' },
+      restaurant,
+    );
+    expect(html).toContain('Farewell');
+    expect(html).not.toContain('tel:');
+    expect(html).not.toContain('<b>call me');
   });
 
   it('builds contact notify payload without undefined keys', () => {
@@ -142,6 +192,7 @@ describe('notifyFormLead', () => {
         sourceLocale: 'vi',
       },
       recipients: [],
+      restaurant,
       send,
       log: { info: vi.fn(), error: vi.fn() },
     });
@@ -162,6 +213,7 @@ describe('notifyFormLead', () => {
           sourceLocale: 'vi',
         },
         recipients: ['ops@example.com'],
+        restaurant,
         send: sendOk,
         log,
       }),
@@ -179,6 +231,7 @@ describe('notifyFormLead', () => {
           sourceLocale: 'vi',
         },
         recipients: ['ops@example.com'],
+        restaurant,
         send: sendFail,
         log,
       }),

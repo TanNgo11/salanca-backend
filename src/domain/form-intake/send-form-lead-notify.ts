@@ -12,6 +12,7 @@ import {
   notifyFormLead,
   type FormLeadNotifyPayload,
 } from './form-lead-notify';
+import { loadRestaurantFacts } from '../email-layout/restaurant-facts';
 import { recordSkippedMail } from '../mail-log/install-mail-log';
 import { withMailContext, type MailContext } from '../mail-log/mail-context';
 import { resolveKindRecipients } from '../notification-settings/notification-settings';
@@ -131,6 +132,7 @@ export async function sendFormLeadNotify(
     await notifyFormLead({
       payload,
       recipients,
+      restaurant: await loadRestaurantFacts(strapi, 'vi'),
       log,
       send: async ({ to, subject, text, html }) => {
         await withMailContext(mail, () => sendEmail({ to: to.join(', '), subject, text, html }));
