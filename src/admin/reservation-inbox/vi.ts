@@ -48,6 +48,8 @@ export const reservationInboxVietnameseTranslations: Record<
   [ReservationInboxTranslationKey.EmptyFiltered]: 'Không có yêu cầu nào khớp bộ lọc',
   [ReservationInboxTranslationKey.LoadFailed]: 'Không tải được danh sách. Vui lòng thử lại.',
   [ReservationInboxTranslationKey.ActionFailed]: 'Không cập nhật được trạng thái. Vui lòng thử lại.',
+  [ReservationInboxTranslationKey.StatusChanged]: 'Đơn của {name} đã chuyển sang mục “{status}”.',
+  [ReservationInboxTranslationKey.StatusChangedUnnamed]: 'khách',
   [ReservationInboxTranslationKey.ActionEdit]: 'Sửa',
   [ReservationInboxTranslationKey.DetailTitle]: 'Chi tiết yêu cầu đặt bàn',
   [ReservationInboxTranslationKey.DetailLoading]: 'Đang tải chi tiết…',

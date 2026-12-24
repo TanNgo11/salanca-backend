@@ -105,6 +105,8 @@ thông báo trong khoảng 1 giây — không cần tải lại trang.
   chỉnh sửa trong Content Manager; hai nút còn lại là bước tiếp theo hay dùng
   nhất (ví dụ yêu cầu mới: **Xác nhận**, **Huỷ**). Đủ các bước nằm trong cửa sổ
   chi tiết, mục *Chuyển trạng thái*.
+- **Báo kết quả (2026-12-24):** sau mỗi lần đổi trạng thái có popup cho biết đơn
+  của ai đã chuyển sang mục nào, vì đơn có thể biến khỏi danh sách đang lọc.
 - **Trạng thái (2026-10-08):** *Mới* → *Đã đọc* (đã xem, chưa gọi) →
   *Đã xác nhận* (đã gọi, khách chốt) → *Khách không đến* nếu khách bỏ hẹn.
   Khi chuyển từ *Mới* / *Đã đọc* sang *Đã xác nhận* bằng nút trong hộp thư đặt

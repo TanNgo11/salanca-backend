@@ -78,6 +78,8 @@ export enum ReservationInboxTranslationKey {
   EmptyFiltered = 'emptyFiltered',
   LoadFailed = 'loadFailed',
   ActionFailed = 'actionFailed',
+  StatusChanged = 'statusChanged',
+  StatusChangedUnnamed = 'statusChangedUnnamed',
   ActionEdit = 'actions.edit',
   DetailTitle = 'detail.title',
   DetailLoading = 'detail.loading',
